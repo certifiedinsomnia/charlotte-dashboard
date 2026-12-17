@@ -1,5 +1,5 @@
 {
-  "background_color": "#F2F4FA",
+  "background_color": "#f8f7f5",
   "description": "Trip dashboard: flights, stay, food, fun, packing.",
   "display": "standalone",
   "icons": [
@@ -14,5 +14,5 @@
   "scope": "./",
   "short_name": "Charlotte",
   "start_url": "./index.html",
-  "theme_color": "#1D2088"
+  "theme_color": "#212483"
 }
