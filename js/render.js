@@ -50,6 +50,20 @@ const fmtEventWhen = (d) => d.toLocaleString("en-US", {
 function todayAtDestination(now) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
+function destinationDate(value) {
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+}
+/* The Today card has no day page of its own, so it leads to the tab that
+   carries that day's first scheduled event (the travel day to Flights,
+   exam days to Stay, the free evening to Explore). */
+function todayTab(data, date) {
+  const first = (data.events || [])
+    .filter((e) => e.tab && destinationDate(e.start) === date)
+    .sort((a, b) => new Date(a.start) - new Date(b.start))[0];
+  return first?.tab || "";
+}
 
 export function renderHome(data, now = new Date()) {
   const trip = data.trip || {};
@@ -63,30 +77,38 @@ export function renderHome(data, now = new Date()) {
     ["fun", "Explore", "Evening + morning plans"],
     ["packing", "Packing", "Clothes + cameras"],
   ];
+  const dayTab = today ? todayTab(data, today.date) : "";
   return `
-    <div class="card trip-hero">
+    <button class="card trip-hero card-link" type="button" data-goto="flights" aria-label="Open Flights">
       <p class="note">${esc(trip.datesLabel || "")}</p>
       <p class="countdown">${esc(countdownText(data.countdownTarget, now))}</p>
       <p class="note">${esc(data.countdownLabel || "")} · ${esc(trip.travelers || "")}</p>
-    </div>
+    </button>
     ${sectionHead("Next up")}
-    ${next ? `<article class="card">
+    ${next ? (next.tab ? `<button class="card card-link" type="button" data-goto="${esc(next.tab)}" aria-label="Open details for ${esc(next.title)}">
+      <span class="row"><h3>${esc(next.title)}</h3><span class="badge brand">${esc(fmtEventWhen(next.at))}</span></span>
+      <span class="note group mt6 card-link-detail">${esc(next.detail || "")}</span>
+    </button>` : `<article class="card">
       <div class="row"><h3>${esc(next.title)}</h3><span class="badge brand">${esc(fmtEventWhen(next.at))}</span></div>
       <p class="note group mt6">${esc(next.detail || "")}</p>
-      ${next.tab ? `<div class="row-actions"><button class="btn btn-primary" type="button" data-goto="${esc(next.tab)}">View details</button></div>` : ""}
-    </article>` : `<div class="empty"><p>Nothing left ahead. The trip is done.</p></div>`}
+    </article>`) : `<div class="empty"><p>Nothing left ahead. The trip is done.</p></div>`}
     ${today ? `${sectionHead("Today")}
-    <article class="card">
+    ${dayTab ? `<button class="card card-link" type="button" data-goto="${esc(dayTab)}" aria-label="Open the tab for ${esc(today.label)}">
+      <h3>${esc(today.label)}</h3>
+      <span class="day-items group mt6 card-link-detail">
+        ${today.items.map((i) => `<span class="day-line"><span class="t">${esc(i.time)}</span> · ${esc(i.text)}</span>`).join("")}
+      </span>
+    </button>` : `<article class="card">
       <h3>${esc(today.label)}</h3>
       <div class="day-items group mt6">
         ${today.items.map((i) => `<p><span class="t">${esc(i.time)}</span> · ${esc(i.text)}</p>`).join("")}
       </div>
-    </article>` : ""}
+    </article>`}` : ""}
     ${sectionHead("Weather")}
-    <article class="card">
-      <p><span class="price num">${esc(w.lowF)}–${esc(w.highF)}°F</span> <span class="note">· rain ~${esc(w.rainPct)}% · sunset ${esc(w.sunset)}</span></p>
-      <p class="note group mt6">${esc(w.summary || "")}</p>
-    </article>
+    <button class="card card-link weather-row" type="button" data-goto="packing" aria-label="Open Packing for weather details">
+      <span class="weather-line"><span class="price num">${esc(w.lowF)}–${esc(w.highF)}°F</span> <span class="note">· rain ~${esc(w.rainPct)}% · sunset ${esc(w.sunset)}</span></span>
+      <span class="card-chevron" aria-hidden="true">›</span>
+    </button>
     ${sectionHead("Quick links")}
     <div class="shortcut-grid">
       ${shortcuts.map(([tab, title, sub]) => `<button class="shortcut" type="button" data-goto="${tab}"><b>${esc(title)}</b><span>${esc(sub)}</span></button>`).join("")}
